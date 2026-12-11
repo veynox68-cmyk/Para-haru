@@ -1,0 +1,722 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galáxia do Amor</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #030005;
+  font-family: Arial, sans-serif;
+}
+
+canvas {
+  display: block;
+}
+
+.instruction {
+  position: absolute;
+  bottom: 20px;
+  width: 100%;
+  text-align: center;
+  color: rgba(255,255,255,0.4);
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* TEXTO CURVADO */
+
+.love-text {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.love-letter {
+  position: absolute;
+  display: block;
+  color: #ffd6f4;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: pre;
+  text-shadow:
+    0 0 4px #ff69d4,
+    0 0 8px #ff1493,
+    0 0 15px #bc4dff,
+    0 0 25px #ff69d4;
+  will-change: transform;
+}
+
+/* FRASES I LOVE YOU */
+
+.floating-container {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.floating-text {
+  position: absolute;
+  color: #fff0ff;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+
+  text-shadow:
+    0 0 4px #ffb3f3,
+    0 0 8px #ff69d4,
+    0 0 16px #bc4dff,
+    0 0 25px #ff1493;
+
+  will-change: transform, opacity;
+}
+</style>
+</head>
+
+<body>
+
+<div class="instruction">
+Arraste para girar • Role para dar zoom
+</div>
+
+<div class="love-text" id="loveText"></div>
+<div class="floating-container" id="floatingContainer"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// CENA
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#030005');
+
+// CÂMERA
+
+const camera = new THREE.PerspectiveCamera(
+  60,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000
+);
+
+camera.position.set(0, 2, 7);
+
+// RENDERIZADOR
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio, 1.5)
+);
+
+document.body.appendChild(renderer.domElement);
+
+// CONTROLES
+
+const controls = new OrbitControls(
+  camera,
+  renderer.domElement
+);
+
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.5;
+controls.enablePan = false;
+controls.minDistance = 1;
+controls.maxDistance = 15;
+
+// PARÂMETROS DA GALÁXIA
+
+const parameters = {
+  count: 60000,
+  size: 0.015,
+  radius: 5,
+  branches: 4,
+  spin: 1.2,
+  randomness: 0.4,
+  randomnessPower: 3,
+  insideColor: '#ffb3d9',
+  outsideColor: '#a64dff'
+};
+
+let geometry;
+let material;
+let points;
+
+// CRIAR GALÁXIA
+
+function generateGalaxy() {
+
+  geometry = new THREE.BufferGeometry();
+
+  const positions = new Float32Array(
+    parameters.count * 3
+  );
+
+  const colors = new Float32Array(
+    parameters.count * 3
+  );
+
+  const colorInside = new THREE.Color(
+    parameters.insideColor
+  );
+
+  const colorOutside = new THREE.Color(
+    parameters.outsideColor
+  );
+
+  for (let i = 0; i < parameters.count; i++) {
+
+    const i3 = i * 3;
+
+    const radius =
+      Math.random() * parameters.radius;
+
+    const branchAngle =
+      ((i % parameters.branches) / parameters.branches)
+      * Math.PI * 2;
+
+    const spinAngle =
+      radius * parameters.spin;
+
+    const randomX =
+      Math.pow(Math.random(), parameters.randomnessPower)
+      * (Math.random() < 0.5 ? 1 : -1)
+      * parameters.randomness * radius;
+
+    const randomY =
+      Math.pow(Math.random(), parameters.randomnessPower)
+      * (Math.random() < 0.5 ? 1 : -1)
+      * parameters.randomness * radius;
+
+    const randomZ =
+      Math.pow(Math.random(), parameters.randomnessPower)
+      * (Math.random() < 0.5 ? 1 : -1)
+      * parameters.randomness * radius;
+
+    positions[i3] =
+      Math.cos(branchAngle + spinAngle)
+      * radius + randomX;
+
+    positions[i3 + 1] =
+      randomY * 0.3;
+
+    positions[i3 + 2] =
+      Math.sin(branchAngle + spinAngle)
+      * radius + randomZ;
+
+    const mixedColor =
+      colorInside.clone();
+
+    mixedColor.lerp(
+      colorOutside,
+      radius / parameters.radius
+    );
+
+    colors[i3] = mixedColor.r;
+    colors[i3 + 1] = mixedColor.g;
+    colors[i3 + 2] = mixedColor.b;
+  }
+
+  geometry.setAttribute(
+    'position',
+    new THREE.BufferAttribute(positions, 3)
+  );
+
+  geometry.setAttribute(
+    'color',
+    new THREE.BufferAttribute(colors, 3)
+  );
+
+  material = new THREE.PointsMaterial({
+    size: parameters.size,
+    sizeAttenuation: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexColors: true
+  });
+
+  points = new THREE.Points(
+    geometry,
+    material
+  );
+
+  scene.add(points);
+}
+
+generateGalaxy();
+
+// NÚCLEO
+
+const core = new THREE.Mesh(
+  new THREE.SphereGeometry(0.2, 32, 32),
+  new THREE.MeshBasicMaterial({
+    color: 0xffffff
+  })
+);
+
+scene.add(core);
+
+// BRILHO DO NÚCLEO
+
+const glow = new THREE.Mesh(
+  new THREE.SphereGeometry(0.4, 32, 32),
+  new THREE.MeshBasicMaterial({
+    color: 0xff69d4,
+    transparent: true,
+    opacity: 0.12
+  })
+);
+
+scene.add(glow);
+
+// ========================================
+// FRASE ORIGINAL CURVADA
+// EU TE AMO MEU PRÍNCIPE
+// ========================================
+
+const phrase = 'eu te amo meu príncipe';
+
+const textContainer =
+  document.getElementById('loveText');
+
+const letters = [];
+
+for (let i = 0; i < phrase.length; i++) {
+
+  const letter = document.createElement('span');
+
+  letter.className = 'love-letter';
+
+  letter.textContent = phrase[i];
+
+  textContainer.appendChild(letter);
+
+  letters.push(letter);
+}
+
+// MEDIR LETRAS
+
+const canvasMeasure =
+  document.createElement('canvas');
+
+const ctx =
+  canvasMeasure.getContext('2d');
+
+ctx.font = 'bold 12px Arial';
+
+const letterWidths =
+  phrase.split('').map(char => {
+
+    return ctx.measureText(char).width + 0.8;
+
+  });
+
+const totalWidth =
+  letterWidths.reduce((a, b) => a + b, 0);
+
+// CURVA DA FRASE
+
+function spiralPoint(t) {
+
+  const radius = 1.35 + t * 1.35;
+
+  const angle = radius * parameters.spin;
+
+  return new THREE.Vector3(
+    Math.cos(angle) * radius,
+    0.12,
+    Math.sin(angle) * radius
+  );
+}
+
+// PROJETAR PONTO 3D
+
+function projectPoint(point) {
+
+  const projected = point.clone();
+
+  projected.project(camera);
+
+  return {
+
+    x: (projected.x * 0.5 + 0.5)
+       * window.innerWidth,
+
+    y: (-projected.y * 0.5 + 0.5)
+       * window.innerHeight,
+
+    z: projected.z
+
+  };
+}
+
+// ANIMAR FRASE CURVADA
+
+function animateText() {
+
+  let accumulatedWidth = 0;
+
+  for (let i = 0; i < letters.length; i++) {
+
+    const t =
+      (accumulatedWidth + letterWidths[i] / 2)
+      / totalWidth;
+
+    accumulatedWidth += letterWidths[i];
+
+    const current = spiralPoint(t);
+
+    const before = spiralPoint(
+      Math.max(0, t - 0.005)
+    );
+
+    const after = spiralPoint(
+      Math.min(1, t + 0.005)
+    );
+
+    const p = projectPoint(current);
+
+    const p1 = projectPoint(before);
+
+    const p2 = projectPoint(after);
+
+    const dx = p2.x - p1.x;
+
+    const dy = p2.y - p1.y;
+
+    const angle = Math.atan2(dy, dx);
+
+    letters[i].style.left = p.x + 'px';
+
+    letters[i].style.top = p.y + 'px';
+
+    letters[i].style.transform =
+      `translate(-50%, -50%) rotate(${angle}rad)`;
+
+    letters[i].style.opacity =
+      (p.z > 1 || !Number.isFinite(p.x))
+      ? '0' : '1';
+  }
+}
+
+// ========================================
+// I LOVE YOU SAINDO DO NÚCLEO EM 3D
+// ========================================
+
+const floatingContainer =
+  document.getElementById('floatingContainer');
+
+const floatingTexts = [];
+
+const maxFloatingTexts = 12;
+
+// CRIAR FRASES
+
+function createFloatingText() {
+
+  const element =
+    document.createElement('span');
+
+  element.className = 'floating-text';
+
+  element.textContent = 'I love you';
+
+  floatingContainer.appendChild(element);
+
+  // DIREÇÃO 3D
+
+  const angle =
+    Math.random() * Math.PI * 2;
+
+  const elevation =
+    (Math.random() - 0.5) * 1.4;
+
+  const direction =
+    new THREE.Vector3(
+      Math.cos(angle),
+      elevation,
+      Math.sin(angle)
+    ).normalize();
+
+  // POSIÇÃO INICIAL NO NÚCLEO
+
+  const position =
+    new THREE.Vector3(
+      (Math.random() - 0.5) * 0.15,
+      (Math.random() - 0.5) * 0.15,
+      (Math.random() - 0.5) * 0.15
+    );
+
+  // VELOCIDADE
+
+  const velocity =
+    direction.multiplyScalar(
+      0.8 + Math.random() * 0.6
+    );
+
+  floatingTexts.push({
+
+    element,
+
+    position,
+
+    velocity,
+
+    age: 0,
+
+    life: 3.5 + Math.random() * 2,
+
+    scale: 0.8 + Math.random() * 0.5,
+
+    curve: Math.random() * 0.35,
+
+    phase: Math.random() * Math.PI * 2
+
+  });
+}
+
+// ANIMAR FRASES 3D
+
+function animateFloatingTexts(delta) {
+
+  // CRIAR NOVAS FRASES GRADUALMENTE
+
+  if (
+    floatingTexts.length < maxFloatingTexts &&
+    Math.random() < 0.025
+  ) {
+
+    createFloatingText();
+
+  }
+
+  for (
+    let i = floatingTexts.length - 1;
+    i >= 0;
+    i--
+  ) {
+
+    const text = floatingTexts[i];
+
+    text.age += delta;
+
+    const progress =
+      text.age / text.life;
+
+    // EXPANSÃO SAINDO DO CENTRO
+
+    text.position.addScaledVector(
+      text.velocity,
+      delta
+    );
+
+    // MOVIMENTO SUAVE
+
+    text.position.x +=
+      Math.sin(text.age * 2 + text.phase)
+      * text.curve * delta;
+
+    text.position.y +=
+      Math.cos(text.age * 1.7 + text.phase)
+      * text.curve * delta;
+
+    // PROJETAR NA TELA
+
+    const p =
+      projectPoint(text.position);
+
+    // PROFUNDIDADE 3D
+
+    const distance =
+      camera.position.distanceTo(
+        text.position
+      );
+
+    const depthScale =
+      5 / Math.max(distance, 1);
+
+    const scale =
+      text.scale * depthScale;
+
+    // APARECER E DESAPARECER
+
+    const fadeIn =
+      Math.min(progress * 5, 1);
+
+    const fadeOut =
+      Math.max(0, 1 - progress);
+
+    const opacity =
+      fadeIn * fadeOut;
+
+    // POSIÇÃO
+
+    text.element.style.left =
+      p.x + 'px';
+
+    text.element.style.top =
+      p.y + 'px';
+
+    // TAMANHO
+
+    text.element.style.transform =
+      `translate(-50%, -50%) scale(${scale})`;
+
+    // TRANSPARÊNCIA
+
+    text.element.style.opacity =
+      opacity.toString();
+
+    // DESFOQUE DE PROFUNDIDADE
+
+    text.element.style.filter =
+      `blur(${Math.max(0, distance - 6) * 0.12}px)`;
+
+    // REMOVER QUANDO SUMIR
+
+    if (
+      text.age >= text.life ||
+      p.z > 1 ||
+      !Number.isFinite(p.x)
+    ) {
+
+      text.element.remove();
+
+      floatingTexts.splice(i, 1);
+
+    }
+  }
+}
+
+// ESTRELAS
+
+const starGeometry =
+  new THREE.BufferGeometry();
+
+const starPositions =
+  new Float32Array(1500 * 3);
+
+for (let i = 0; i < 1500; i++) {
+
+  starPositions[i * 3] =
+    (Math.random() - 0.5) * 40;
+
+  starPositions[i * 3 + 1] =
+    (Math.random() - 0.5) * 25;
+
+  starPositions[i * 3 + 2] =
+    (Math.random() - 0.5) * 40;
+}
+
+starGeometry.setAttribute(
+  'position',
+  new THREE.BufferAttribute(
+    starPositions,
+    3
+  )
+);
+
+const stars = new THREE.Points(
+  starGeometry,
+  new THREE.PointsMaterial({
+    color: 0xffffff,
+    size: 0.012,
+    transparent: true,
+    opacity: 0.5
+  })
+);
+
+scene.add(stars);
+
+// REDIMENSIONAMENTO
+
+window.addEventListener('resize', () => {
+
+  camera.aspect =
+    window.innerWidth /
+    window.innerHeight;
+
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+});
+
+// ANIMAÇÃO PRINCIPAL
+
+const clock = new THREE.Clock();
+
+function animate() {
+
+  requestAnimationFrame(animate);
+
+  const delta =
+    Math.min(clock.getDelta(), 0.05);
+
+  controls.update();
+
+  // FRASE ORIGINAL
+
+  animateText();
+
+  // FRASES I LOVE YOU
+
+  animateFloatingTexts(delta);
+
+  // PULSAÇÃO DO NÚCLEO
+
+  const pulse =
+    1 + Math.sin(
+      clock.elapsedTime * 2
+    ) * 0.08;
+
+  core.scale.setScalar(pulse);
+
+  glow.scale.setScalar(
+    pulse * 1.1
+  );
+
+  renderer.render(
+    scene,
+    camera
+  );
+}
+
+animate();
+
+</script>
+
+</body>
+</html>
